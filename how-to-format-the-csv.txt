@@ -1,0 +1,51 @@
+How to build the sheet (for people who prepare it in Google Sheets)
+
+Use a normal spreadsheet: row 1 is the header row, and each row below that is one expense to post. One value per cell; export as comma-separated UTF-8 CSV.
+
+The script turns your category name into a Guesty category id (Open API). If the header row includes vendorId or vendorName, it also loads vendors and can fill a missing id from the display name (or fill the name from the id). After enrichment it writes a companion CSV in the same folder as your input by replacing the .csv ending with _with_ids.csv (for example expenses.csv becomes expenses_with_ids.csv).
+
+When you run the tool, you will be asked how expenses are paid (vendor vs PMC, by listing vs by owner). That choice decides whether each row must have listing ids or owner ids, and whether the CSV vendor columns are used as-is or replaced by a PMC display name you type at the prompt.
+
+Required columns (every data row must satisfy these after enrichment and for the pay mode you choose):
+
+  name — Title of the expense in Guesty.
+
+  amount — Numeric chargeable amount. Dollar signs, commas, and spaces are stripped.
+
+  category — Accounting category name as it appears in Guesty (matched case-insensitively to Open API categories to set categoryId).
+
+  expenseDate — Date for the expense (YYYY-MM-DD style). You may use a column named recognitionDate instead; it is treated the same as expenseDate.
+
+  listingIds — One or more Guesty listing ids. You may use a column named listingId (singular); it becomes listingIds. Multiple ids in one cell: separate with commas, no extra spaces needed (spaces are trimmed per token).
+
+  ownerId — Only when you choose a “by owner” pay mode at runtime: one or more owner ids, comma-separated if several. Required for those modes; listing ids are ignored for payload building in that case.
+
+Vendor columns (required for “owner pays vendor” modes; optional for PMC modes in the sheet because the tool may override with the PMC name you enter):
+
+  vendorId — Guesty vendor id when the expense is tied to a real vendor.
+
+  vendorName — Display / full name; used with vendorId and for name lookup when id or name is missing.
+
+Optional / passthrough columns:
+
+  description — If empty, the script sends the same text as name.
+
+  revenueShare — If you use this header name, it is renamed internally to expenseShare for the enriched file (the POST payload still uses fixed share percentages in code today).
+
+  shareSplit, referenceId, attachment — Safe to keep for your own tracking; they are not read by the posting logic in the script.
+
+Do not rename core headers your team depends on without updating the script. Wrong category text leaves categoryId empty and the row will fail validation.
+
+Example header (from the sample template in this folder):
+
+name,amount,shareSplit,category,vendorId,listingIds,expenseDate,description,referenceId,attachment
+
+One data row conceptually:
+
+┌──────────┬─────────┬───────────┬────────────────────────┬──────────────────────────┬──────────────────────────┬────────────┬─────────────┐
+│ name     │ amount  │ shareSplit│ category               │ vendorId                 │ listingIds               │ expenseDate│ description │
+├──────────┼─────────┼───────────┼────────────────────────┼──────────────────────────┼──────────────────────────┼────────────┼─────────────┤
+│ Supplies │ 99.10   │ 1         │ Supplies And Purchases │ <24-char vendor id>      │ <24-char listing id>     │ 2026-04-30 │ April Supplies│
+└──────────┴─────────┴───────────┴────────────────────────┴──────────────────────────┴──────────────────────────┴────────────┴─────────────┘
+
+Use real ids and category names from your account.
