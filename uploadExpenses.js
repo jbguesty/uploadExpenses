@@ -4,7 +4,11 @@ const readline = require('readline')
 const readlinePromises = require('readline/promises')
 const csv = require('csv-parser')
 const axios = require('axios')
-const headers = require('../headers')
+const token = ""
+const headers = {
+  "Content-Type": "application/json",
+  Authorization: "Bearer ...",
+}
 
 const REQUEST_DELAY_MS = 500
 const LIMIT = 100
